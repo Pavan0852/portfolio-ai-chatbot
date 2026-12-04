@@ -135,9 +135,17 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
                 return [float(value) for value in vector]
 
             except httpx.HTTPStatusError as exc:
+                try:
+                    error_body = exc.response.json()
+                    error_message = error_body.get(
+                        "error", {}
+                    ).get("message", "Unknown Gemini API error")
+                except (ValueError, AttributeError):
+                    error_message = exc.response.text[:1000]
+
                 raise RuntimeError(
                     f"Gemini embedding API returned HTTP "
-                    f"{exc.response.status_code}"
+                    f"{exc.response.status_code}: {error_message}"
                 ) from None
 
             except httpx.TimeoutException:
